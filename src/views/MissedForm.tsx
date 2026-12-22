@@ -7,6 +7,7 @@ import { Button, Chips, Empty, Field, Segmented, inputCls } from '../components/
 import { db } from '../lib/db'
 import { MISS_QUESTIONS } from '../lib/reflection'
 import { deleteMissed, draftsFromShots, saveMissed, type DraftShot } from '../lib/repo'
+import { MOD } from '../lib/keys'
 import { back } from '../lib/route'
 import { settings as CURRENT } from '../lib/settings'
 import { nyParts, nyToUtc, todayNy } from '../lib/time'
@@ -89,7 +90,7 @@ function MissedForm({ initial }: { initial?: Missed }) {
           ) : null}
           <Button kind="primary" onClick={save}>
             {tr('Сохранить')}
-            <kbd className="ml-2 hidden font-num text-[11px] font-normal opacity-60 md:inline">Ctrl ↵</kbd>
+            <kbd className="ml-2 hidden font-num text-[11px] font-normal opacity-60 md:inline">{MOD} ↵</kbd>
           </Button>
         </div>
       </header>

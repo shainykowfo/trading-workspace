@@ -7,6 +7,7 @@ import { Button, Chips, Empty, Field, Group, Segmented, inputCls } from '../comp
 import { db } from '../lib/db'
 import { centsToInput, computeR, fmtR, parseUsd, usd } from '../lib/format'
 import { draftsFromShots, saveTrade, type DraftShot, type TradeInput } from '../lib/repo'
+import { MOD } from '../lib/keys'
 import { back } from '../lib/route'
 import { getLastAccountId, setLastAccountId } from '../lib/accounts'
 import { settings as CURRENT } from '../lib/settings'
@@ -320,13 +321,13 @@ function TradeWizard({ initial }: { initial?: Trade }) {
               </Button>
               <Button onClick={() => save(true)} kind="primary" disabled={saving}>
                 {saving ? tr('Сохраняю…') : tr('Сохранить и следующая')}
-                <kbd className="ml-2 hidden font-num text-[11px] font-normal opacity-60 md:inline">Ctrl ↵</kbd>
+                <kbd className="ml-2 hidden font-num text-[11px] font-normal opacity-60 md:inline">{MOD} ↵</kbd>
               </Button>
             </>
           ) : (
             <Button onClick={() => save(false)} kind="primary" disabled={saving}>
               {saving ? tr('Сохраняю…') : tr('Сохранить')}
-              <kbd className="ml-2 hidden font-num text-[11px] font-normal opacity-60 md:inline">Ctrl ↵</kbd>
+              <kbd className="ml-2 hidden font-num text-[11px] font-normal opacity-60 md:inline">{MOD} ↵</kbd>
             </Button>
           )}
         </div>
