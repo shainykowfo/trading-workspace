@@ -2,13 +2,13 @@
 
 # Trading Workspace
 
-A trading journal for Windows that measures results in R and keeps the data on your PC. It holds your trades, your rules, and the days you broke them.
+A trading journal for Windows and macOS that measures results in R and keeps the data on your computer. It holds your trades, your rules, and the days you broke them.
 
-**[Download the installer](https://github.com/shainykowfo/trading-workspace/releases/latest)** · Windows 10/11, 64-bit · English and Russian · free, MIT
+**[Download](https://github.com/shainykowfo/trading-workspace/releases/latest)** · Windows 10/11 · macOS 11 or newer · English and Russian · free, MIT
 
 ## Why it exists
 
-Three questions matter after a trading week: did I follow my plan, what did breaking it cost, and is the sample large enough to judge the setup? Many online journals answer with dozens of charts and keep the data on their servers. This one shows a few numbers, and nothing leaves the PC unless you set that up.
+Three questions matter after a trading week: did I follow my plan, what did breaking it cost, and is the sample large enough to judge the setup? Many online journals answer with dozens of charts and keep the data on their servers. This one shows a few numbers, and nothing leaves the computer unless you set that up.
 
 ## What it does
 
@@ -32,15 +32,21 @@ The screenshots show generated demo trades.
 
 ## Install
 
-1. Download the setup file from [Releases](https://github.com/shainykowfo/trading-workspace/releases/latest) and run it.
-2. The installer is not code-signed, so SmartScreen may warn you. Choose **More info → Run anyway**, or build it yourself.
-3. Open **Setup** and **Risk Management** and write down your own rules. The defaults are placeholders.
+**Windows.** Run `…-windows-x64-setup.exe` from [Releases](https://github.com/shainykowfo/trading-workspace/releases/latest). The installer is not code-signed, so SmartScreen may warn you: **More info → Run anyway**.
+
+**macOS.** Open `…-macos-universal.dmg` and drag the app to Applications. The app is not notarized by Apple, so the first start is blocked. Open **System Settings → Privacy & Security** and choose **Open Anyway**. You do this once.
+
+Then open **Setup** and **Risk Management** and write down your own rules. The defaults are placeholders.
+
+### Updates
+
+The app asks GitHub for a new version when it starts and every four hours. It downloads the update, checks its signature, and installs it when you quit, or right away if you press **Update**.
 
 ## Your data
 
-Trades are stored in the app's local database. A readable copy with full history is written to `Documents\Trading Journal Data` if Git is installed. **Settings → Download ZIP** exports everything as JSON, Markdown and WebP.
+Trades are stored in the app's local database. A readable copy with full history is written to `Documents/Trading Journal Data` if Git is installed. **Settings → Download ZIP** exports everything as JSON, Markdown and WebP.
 
-Sync between devices is optional. It uses a private GitHub repository that you create, with a token that only has access to that repository. There is no account, no server of mine and no telemetry.
+Sync between devices is optional. It uses a private GitHub repository that you create, with a token that only has access to that repository. There is no account, no server of mine and no telemetry. The only request the app makes on its own is the update check.
 
 ### Bar data for Replay
 
@@ -52,7 +58,7 @@ uv run --with pyarrow --with pandas python scripts/replay-convert.py bars.parque
 
 ## Build from source
 
-You need Node.js 22 or newer, Rust (stable, MSVC) and the Microsoft C++ Build Tools.
+You need Node.js 22 or newer, and Rust (stable). On Windows, add the Microsoft C++ Build Tools; on macOS, the Xcode Command Line Tools.
 
 ```powershell
 git clone https://github.com/shainykowfo/trading-workspace.git

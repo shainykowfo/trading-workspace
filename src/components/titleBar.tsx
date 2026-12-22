@@ -2,22 +2,55 @@ import { tr } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isApp } from '../lib/backup'
+import { installUpdate, useUpdate } from '../lib/updates'
 
-/** Свой заголовок окна вместо системного: тот же фон, что у приложения, кнопки как в Windows 11. Только в приложении. */
+const IS_MAC = navigator.userAgent.includes('Macintosh')
+
+/** Новая версия уже скачана: поставить сейчас. Иначе она встанет сама при выходе. */
+function UpdateButton() {
+  const u = useUpdate()
+  const [busy, setBusy] = useState(false)
+  if (u?.state !== 'ready') return null
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      title={tr('Или закройте приложение: версия {0} установится сама', u.version)}
+      className="mx-2 my-1 rounded-[7px] bg-accent/15 px-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent/25 disabled:opacity-60"
+      onClick={() => {
+        setBusy(true)
+        void installUpdate().catch(() => setBusy(false))
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      {busy ? tr('Обновляю…') : tr('Обновить до {0}', u.version)}
+    </button>
+  )
+}
+
+/** Свой заголовок окна вместо системного: тот же фон, что у приложения, кнопки как в Windows 11.
+ *  На macOS кнопки системные (слева), здесь остаётся только полоса для перетаскивания. */
 export function TitleBar() {
   const [max, setMax] = useState(true)
   useEffect(() => {
-    if (!isApp()) return
+    if (!isApp() || IS_MAC) return
     const w = getCurrentWindow()
     void w.isMaximized().then(setMax)
     const un = w.onResized(() => void w.isMaximized().then(setMax))
     return () => void un.then((f) => f())
   }, [])
   if (!isApp()) return null
+  if (IS_MAC)
+    return (
+      <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[60] flex h-8 bg-ink items-stretch justify-end select-none">
+        <UpdateButton />
+      </div>
+    )
   const w = getCurrentWindow()
   const btn = 'grid h-full w-[46px] place-items-center text-faint transition-colors hover:bg-white/[0.06] hover:text-fg'
   return (
     <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[60] flex h-8 bg-ink items-stretch justify-end select-none">
+      <UpdateButton />
       <button type="button" aria-label={tr('Свернуть')} className={btn} onClick={() => void w.minimize()} onDoubleClick={(e) => e.stopPropagation()}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M0 5.5h10" stroke="currentColor" />

@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Trading Workspace",
   "mainBinaryName": "Trading Workspace",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "io.github.shainykowfo.tradingworkspace",
   "build": {
     "frontendDist": "../dist",
@@ -57,6 +57,36 @@
           "German",
           "Russian"
         ]
+      }
+    },
+    "category": "Finance",
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-",
+      "dmg": {
+        "windowSize": {
+          "width": 640,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 190
+        },
+        "applicationFolderPosition": {
+          "x": 460,
+          "y": 190
+        }
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBGMjNCMDk3NjUzRTI2MEIKUldRTEpqNWxsN0FqRHkwbG1yV0oyWVlNc1dsWlJaQkdYS051L2svNm5GTUxDTVhEZmE4MDdLeWkK",
+      "endpoints": [
+        "https://github.com/shainykowfo/trading-workspace/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "quiet"
       }
     }
   }

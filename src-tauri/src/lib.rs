@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod updates;
+
 use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{Manager, Url, WebviewWindowBuilder};
 
@@ -15,21 +17,26 @@ fn is_internal(url: &Url) -> bool {
 /// Внешние http(s)-ссылки — в браузер по умолчанию, не внутри окна журнала.
 fn open_external(url: &Url) {
   if matches!(url.scheme(), "http" | "https") {
-    let _ = Command::new("explorer").arg(url.as_str()).spawn();
+    let _ = Command::new(if cfg!(target_os = "macos") { "open" } else { "explorer" }).arg(url.as_str()).spawn();
   }
 }
 
-/// Показать файл в Проводнике. Путь с пробелами нужно передать как `/select,"путь"`:
+/// Показать файл в Проводнике или в Finder. На Windows путь с пробелами нужно передать как `/select,"путь"`:
 /// обычный .arg() берёт в кавычки весь аргумент, и Проводник открывает «Документы».
 fn reveal(path: &Path) {
-  let mut cmd = Command::new("explorer");
   #[cfg(windows)]
-  {
+  let mut cmd = {
     use std::os::windows::process::CommandExt;
+    let mut cmd = Command::new("explorer");
     cmd.raw_arg(format!("/select,\"{}\"", path.display()));
-  }
+    cmd
+  };
   #[cfg(not(windows))]
-  cmd.arg(path);
+  let mut cmd = {
+    let mut cmd = Command::new("open");
+    cmd.arg("-R").arg(path);
+    cmd
+  };
   let _ = cmd.spawn();
 }
 
@@ -86,6 +93,29 @@ const BACKUP_REPO: &str = match option_env!("TW_BACKUP_REPO") {
 /** Приватность репо проверена в этом запуске — до неё ни одного push. */
 static REPO_PRIVATE: AtomicBool = AtomicBool::new(false);
 
+/// macOS: у приложения из Finder в PATH нет Homebrew, а /usr/bin/git без Command Line Tools
+/// открывает системное окно установки — поэтому сначала проверяем, что git настоящий.
+#[cfg(target_os = "macos")]
+fn prepare(prog: &str, cmd: &mut Command) -> Result<(), String> {
+  static GIT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+  let path = std::env::var("PATH").unwrap_or_default();
+  cmd.env("PATH", format!("/opt/homebrew/bin:/usr/local/bin:{path}"));
+  let git = *GIT.get_or_init(|| {
+    ["/opt/homebrew/bin/git", "/usr/local/bin/git"].iter().any(|p| Path::new(p).exists())
+      || Command::new("xcode-select").arg("-p").output().is_ok_and(|o| o.status.success())
+  });
+  if prog == "git" && !git {
+    return Err("Git is not installed. Run “xcode-select --install” to keep versions of your journal.".into());
+  }
+  Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn prepare(_prog: &str, _cmd: &mut Command) -> Result<(), String> {
+  Ok(())
+}
+
+#[cfg_attr(not(windows), allow(unused_variables))]
 fn hide_console(cmd: &mut Command) {
   #[cfg(windows)]
   {
@@ -98,6 +128,7 @@ fn exec(dir: &Path, prog: &str, args: &[&str]) -> Result<Vec<u8>, String> {
   let mut cmd = Command::new(prog);
   cmd.args(args).current_dir(dir);
   hide_console(&mut cmd);
+  prepare(prog, &mut cmd)?;
   let out = cmd.output().map_err(|e| format!("{prog} did not start: {e}"))?;
   if out.status.success() {
     Ok(out.stdout)
@@ -420,7 +451,8 @@ pub fn run() {
   #[cfg(windows)]
   set_app_id();
   tauri::Builder::default()
-    .invoke_handler(tauri::generate_handler![save_zip, backup_list_shots, backup_put, backup_apply, backup_pull, backup_read_shot, backup_log, backup_snapshot, inbox_list, inbox_read, inbox_done])
+    .invoke_handler(tauri::generate_handler![save_zip, backup_list_shots, backup_put, backup_apply, backup_pull, backup_read_shot, backup_log, backup_snapshot, inbox_list, inbox_read, inbox_done, updates::update_status, updates::update_check, updates::update_install])
+    .plugin(tauri_plugin_updater::Builder::new().build())
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -470,8 +502,14 @@ pub fn run() {
           true
         })
         .build()?;
+      updates::start(app.handle());
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while building tauri application");
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|app, event| {
+      if let tauri::RunEvent::Exit = event {
+        let _ = updates::install(app, false);
+      }
+    });
 }

@@ -1,0 +1,58 @@
+name: Release
+
+# A version tag builds both systems, starts the macOS build once, and publishes one release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: ''
+          - os: macos-latest
+            args: '--target universal-apple-darwin'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npx tauri build --config src-tauri/tauri.release.conf.json ${{ matrix.args }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+      - run: node scripts/release.mjs collect
+      - if: runner.os == 'macOS'
+        name: Start the app
+        run: bash scripts/smoke-macos.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: 'release-${{ runner.os }}', path: out/release }
+      - if: runner.os == 'macOS' && always()
+        uses: actions/upload-artifact@v4
+        with: { name: smoke, path: out/smoke, if-no-files-found: ignore }
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: release-*, path: out/release, merge-multiple: true }
+      - run: node scripts/release.mjs publish
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -15,6 +15,7 @@ import { checkConfig, getState, setConfig, syncNow, type SyncConfig } from '../l
 import { useSyncInfo } from '../lib/useSyncInfo'
 import { openConfig } from '../lib/transfer'
 import { getZoom, setZoom, ZOOMS } from '../lib/zoom'
+import { checkUpdate, installUpdate, useUpdate } from '../lib/updates'
 
 const DATA_REPO = profile.dataRepo
 
@@ -46,10 +47,46 @@ export function SettingsView() {
         </div>
         <div className="space-y-4">
           <DataPanel />
+          <UpdatePanel />
           <TagsEditor />
         </div>
       </div>
     </div>
+  )
+}
+
+// ---------- обновления ----------
+
+function UpdatePanel() {
+  const u = useUpdate()
+  const [msg, setMsg] = useState('')
+  if (!u?.enabled) return null
+  const busy = u.state === 'checking' || u.state === 'downloading'
+  const line = {
+    idle: tr('Версия {0}', u.current),
+    checking: tr('Проверяю…'),
+    latest: tr('Версия {0} — последняя', u.current),
+    downloading: tr('Скачиваю {0}…', u.version),
+    ready: tr('Версия {0} готова: встанет при выходе', u.version),
+    error: tr('Не удалось проверить: {0}', u.error),
+  }[u.state]
+  return (
+    <Section title={tr('Обновления')} hint={tr('Новые версии скачиваются с GitHub сами. Записи журнала не меняются.')}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 text-sm break-words text-mute" aria-live="polite">
+          {msg || line}
+        </p>
+        {u.state === 'ready' ? (
+          <Button kind="primary" onClick={() => void installUpdate().catch((e) => setMsg(String(e)))}>
+            {tr('Перезапустить')}
+          </Button>
+        ) : (
+          <Button disabled={busy} onClick={() => void checkUpdate()}>
+            {tr('Проверить')}
+          </Button>
+        )}
+      </div>
+    </Section>
   )
 }
 
