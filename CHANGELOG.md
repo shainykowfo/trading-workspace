@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0
+## 0.3.1
 
 - macOS version for Apple Silicon and Intel
 - Automatic updates: a new version downloads by itself and installs when you quit

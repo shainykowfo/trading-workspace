@@ -3962,7 +3962,7 @@ dependencies = [
 
 [[package]]
 name = "trading-journal"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "log",
  "serde",
