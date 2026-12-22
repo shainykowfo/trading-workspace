@@ -1,0 +1,39 @@
+{
+  "id": "20261127-111500-d4e5f6",
+  "schema": 1,
+  "createdAt": "2026-11-27T16:30:00Z",
+  "updatedAt": "2026-11-27T16:30:00Z",
+  "rev": 1,
+  "deviceId": "dev-fixture",
+  "deletedAt": null,
+  "kind": "trade",
+  "symbol": "MNQ",
+  "side": "short",
+  "entryAt": "2026-11-27T16:15:00Z",
+  "exitAt": "2026-11-27T16:30:00Z",
+  "outcome": "loss",
+  "pnlCents": -25000,
+  "riskCents": 25000,
+  "r": -1,
+  "rManual": false,
+  "grade": "C",
+  "emotion": "FOMO",
+  "acceptedLoss": false,
+  "followedRules": false,
+  "violations": [
+    "Вне окна"
+  ],
+  "outsideWindow": true,
+  "setup": [
+    "DOL",
+    "Manipulation"
+  ],
+  "mistakes": [
+    "Вне модели"
+  ],
+  "notes": "",
+  "reflection": {},
+  "shots": [],
+  "toReview": true,
+  "archived": false
+}

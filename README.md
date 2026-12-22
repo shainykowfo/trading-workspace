@@ -1,0 +1,76 @@
+![Trading Workspace](docs/media/cover.webp)
+
+# Trading Workspace
+
+A trading journal for Windows that measures results in R and keeps the data on your PC. It holds your trades, your rules, and the days you broke them.
+
+**[Download the installer](https://github.com/shainykowfo/trading-workspace/releases/latest)** · Windows 10/11, 64-bit · English and Russian · free, MIT
+
+## Why it exists
+
+Three questions matter after a trading week: did I follow my plan, what did breaking it cost, and is the sample large enough to judge the setup? Many online journals answer with dozens of charts and keep the data on their servers. This one shows a few numbers, and nothing leaves the PC unless you set that up.
+
+## What it does
+
+- **Results in R.** Win rate, profit factor, drawdown and an equity curve, filtered by market and period.
+- **The cost of broken rules.** Trades that followed the plan and trades that did not are counted separately.
+- **Sample counter.** It shows how many trades you still need before judging a setup.
+- **Fast entry.** Paste a chart screenshot or a TradingView snapshot link, pick a side and an outcome, and save.
+- **Calendar and day notes.** See green and red days at a glance and open any day's trades.
+- **CSV import.** Reads the Tradovate performance report and files with similar columns.
+- **Bar replay.** Step through one-minute bars with drawing tools. You bring your own data.
+- **Separate journals.** Live and backtest results do not mix.
+- **Version history.** With Git installed, every change is saved as a version you can return to.
+
+![Trade list](docs/media/trades.webp)
+
+![Results in R](docs/media/results.webp)
+
+![Calendar](docs/media/calendar.webp)
+
+The screenshots show generated demo trades.
+
+## Install
+
+1. Download the setup file from [Releases](https://github.com/shainykowfo/trading-workspace/releases/latest) and run it.
+2. The installer is not code-signed, so SmartScreen may warn you. Choose **More info → Run anyway**, or build it yourself.
+3. Open **Setup** and **Risk Management** and write down your own rules. The defaults are placeholders.
+
+## Your data
+
+Trades are stored in the app's local database. A readable copy with full history is written to `Documents\Trading Journal Data` if Git is installed. **Settings → Download ZIP** exports everything as JSON, Markdown and WebP.
+
+Sync between devices is optional. It uses a private GitHub repository that you create, with a token that only has access to that repository. There is no account, no server of mine and no telemetry.
+
+### Bar data for Replay
+
+No market data is included, because exchanges and data vendors license it. If you have one-minute bars as a Parquet file, convert them:
+
+```powershell
+uv run --with pyarrow --with pandas python scripts/replay-convert.py bars.parquet "$HOME\Documents\Trading Journal Data\replay\NQ"
+```
+
+## Build from source
+
+You need Node.js 22 or newer, Rust (stable, MSVC) and the Microsoft C++ Build Tools.
+
+```powershell
+git clone https://github.com/shainykowfo/trading-workspace.git
+cd trading-workspace
+npm ci
+npm run dev          # in the browser
+npm test
+npx tauri build      # desktop installer
+```
+
+## How it is built
+
+React 19, TypeScript and Tailwind CSS, with Dexie on top of IndexedDB. The desktop shell is Tauri 2 (Rust). Charts use [Lightweight Charts](https://github.com/tradingview/lightweight-charts) by TradingView.
+
+## Not financial advice
+
+Trading Workspace records and counts what you enter. It gives no recommendations and does not place orders. Trading futures and other leveraged products can lose more than your deposit. The project is not affiliated with TradingView, Tradovate or any broker.
+
+## License
+
+[MIT](LICENSE). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).

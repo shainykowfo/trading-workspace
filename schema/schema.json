@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nym-journal/schema.json",
+  "title": "NYM Journal record",
+  "description": "Файл trades/YYYY/MM/<id>.json или missed/YYYY/MM/<id>.json. Деньги — целые центы, время — ISO 8601 UTC. Зеркало src/types.ts.",
+  "oneOf": [{ "$ref": "#/$defs/trade" }, { "$ref": "#/$defs/missed" }],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^\\d{8}-\\d{6}-[0-9a-f]{6}$" },
+    "isoUtc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$" },
+    "tags": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "side": { "enum": ["long", "short"] },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "path"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+        "kind": { "enum": ["execution", "context", "news", "other"] },
+        "path": { "type": "string", "pattern": "^shots/\\d{4}/\\d{2}/\\d{8}-\\d{6}-[0-9a-f]{6}_[0-9a-f]{6}\\.(webp|jpg)$" },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "base": {
+      "type": "object",
+      "required": ["id", "schema", "createdAt", "updatedAt", "rev", "deviceId", "deletedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "schema": { "const": 1 },
+        "createdAt": { "$ref": "#/$defs/isoUtc" },
+        "updatedAt": { "$ref": "#/$defs/isoUtc" },
+        "rev": { "type": "integer", "minimum": 1 },
+        "deviceId": { "type": "string", "minLength": 1 },
+        "deletedAt": { "oneOf": [{ "$ref": "#/$defs/isoUtc" }, { "type": "null" }] }
+      }
+    },
+    "trade": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "unevaluatedProperties": false,
+      "required": [
+        "kind", "symbol", "side", "entryAt", "exitAt", "outcome", "pnlCents", "riskCents", "r", "rManual",
+        "grade", "emotion", "acceptedLoss", "followedRules", "violations", "outsideWindow", "setup",
+        "mistakes", "notes", "reflection", "shots", "toReview", "archived"
+      ],
+      "properties": {
+        "kind": { "const": "trade" },
+        "symbol": { "type": "string", "minLength": 1 },
+        "side": { "$ref": "#/$defs/side" },
+        "entryAt": { "$ref": "#/$defs/isoUtc" },
+        "exitAt": { "$ref": "#/$defs/isoUtc" },
+        "outcome": { "enum": ["win", "loss", "be"] },
+        "pnlCents": { "type": "integer" },
+        "riskCents": { "type": ["integer", "null"], "exclusiveMinimum": 0 },
+        "r": { "type": ["number", "null"] },
+        "rManual": { "type": "boolean" },
+        "grade": { "enum": ["A", "B", "C", null] },
+        "emotion": { "type": ["string", "null"] },
+        "acceptedLoss": { "type": ["boolean", "null"] },
+        "followedRules": { "type": "boolean" },
+        "violations": { "$ref": "#/$defs/tags" },
+        "outsideWindow": { "type": "boolean" },
+        "setup": { "$ref": "#/$defs/tags" },
+        "mistakes": { "$ref": "#/$defs/tags" },
+        "notes": { "type": "string" },
+        "reflection": { "type": "object", "additionalProperties": { "type": "string" } },
+        "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } },
+        "toReview": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "accountId": { "type": ["string", "null"] },
+        "checklist": { "$ref": "#/$defs/tags" },
+        "journalId": { "type": ["string", "null"] },
+        "keyLevel": { "$ref": "#/$defs/tags" },
+        "trigger": { "$ref": "#/$defs/tags" },
+        "target": { "$ref": "#/$defs/tags" },
+        "rr": { "type": ["number", "null"] },
+        "flags": { "$ref": "#/$defs/tags" }
+      }
+    },
+    "missed": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "unevaluatedProperties": false,
+      "required": ["kind", "symbol", "side", "at", "reason", "potentialR", "notes", "shots"],
+      "properties": {
+        "kind": { "const": "missed" },
+        "symbol": { "type": "string", "minLength": 1 },
+        "side": { "oneOf": [{ "$ref": "#/$defs/side" }, { "type": "null" }] },
+        "at": { "$ref": "#/$defs/isoUtc" },
+        "reason": { "type": "string", "minLength": 1 },
+        "potentialR": { "type": ["number", "null"] },
+        "notes": { "type": "string" },
+        "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "timezone", "window", "defaultRiskCents", "maxTradesPerDay", "dailyLossLimitCents", "tags"],
+      "properties": {
+        "schema": { "const": 1 },
+        "timezone": { "const": "America/New_York" },
+        "window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+            "end": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" }
+          }
+        },
+        "defaultRiskCents": { "type": "integer", "exclusiveMinimum": 0 },
+        "maxTradesPerDay": { "type": "integer", "minimum": 1 },
+        "dailyLossLimitCents": { "type": ["integer", "null"], "exclusiveMinimum": 0 },
+        "checklist": { "$ref": "#/$defs/tags" },
+        "tags": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["setup", "mistakes", "violations", "emotions", "skipReasons"],
+          "properties": {
+            "setup": { "$ref": "#/$defs/tags" },
+            "mistakes": { "$ref": "#/$defs/tags" },
+            "violations": { "$ref": "#/$defs/tags" },
+            "emotions": { "$ref": "#/$defs/tags" },
+            "skipReasons": { "$ref": "#/$defs/tags" },
+            "keyLevel": { "$ref": "#/$defs/tags" },
+            "trigger": { "$ref": "#/$defs/tags" },
+            "target": { "$ref": "#/$defs/tags" }
+          }
+        }
+      }
+    }
+  }
+}

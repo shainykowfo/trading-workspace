@@ -1,0 +1,180 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+
+/* Стиль «Прибор»:
+   графитовая рампа, Manrope 400/500, цифры табличные, без моно-капса и градиентов.
+   На экране один крупный объект (число или картинка), остальное тихое. Лайм — прибыль и главная цифра. */
+@theme {
+  --color-ink: #0f0f10; /* фон */
+  --color-panel: #19191b; /* карточка, поле ввода */
+  --color-raised: #232325; /* hover, меню, пустая ячейка */
+  --color-on: #2a2a2d; /* выбранный сегмент */
+  --color-line: rgb(255 255 255 / 0.055);
+  --color-control: #333336; /* граница поля ввода */
+  --color-quiet: #5d5d63; /* кривая, BE-ячейка */
+  --color-fg: #ededed;
+  --color-mute: #a1a1a6;
+  --color-faint: #85858b;
+  --color-gain: #bff549;
+  --color-loss: #e5484d;
+  --color-be: #a1a1a6;
+  --color-bell: #ededed;
+  --color-warn: #e0b04a;
+  --color-accent: #bff549;
+  --color-accent-hi: #d4fa7d;
+  --font-sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-num: 'Manrope Variable', system-ui, sans-serif;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+}
+
+:root {
+  --tb: 0px;
+  color-scheme: dark;
+  background: var(--color-ink);
+  color: var(--color-fg);
+}
+
+html.app {
+  --tb: 32px;
+}
+html.app body {
+  padding-top: var(--tb);
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Цифры P&L и R: узкие, табличные. */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-bell) 35%, transparent);
+  color: var(--color-fg);
+}
+
+html {
+  scrollbar-color: var(--color-line) transparent;
+  caret-color: var(--color-bell);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-bell);
+  outline-offset: 2px;
+}
+
+a,
+button,
+label {
+  touch-action: manipulation;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+  letter-spacing: -0.03em;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+input,
+textarea,
+select {
+  font-size: 16px; /* iOS не зумит поле */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sheet-in {
+  animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+.log-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+@layer components {
+  .card {
+    border-radius: 16px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+  }
+}
+
+/* Тихая подпись секции. */
+.eyebrow {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-faint);
+}
+
+/* Выбор = линия акцента 1px ровно под подписью. */
+.sel {
+  box-shadow: inset 0 -1px 0 var(--color-accent);
+}
+
+/* Разбор коуча (markdown). */
+.coach-md h1,
+.coach-md h2,
+.coach-md h3 {
+  margin: 1.1em 0 0.4em;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.coach-md > :first-child {
+  margin-top: 0;
+}
+.coach-md p,
+.coach-md ul,
+.coach-md ol {
+  margin: 0.5em 0;
+  color: var(--color-mute);
+}
+.coach-md ul {
+  list-style: disc;
+  padding-left: 1.2em;
+}
+.coach-md ol {
+  list-style: decimal;
+  padding-left: 1.2em;
+}
+.coach-md strong {
+  color: var(--color-fg);
+}
+.coach-md a {
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-decoration-color: var(--color-control);
+  text-underline-offset: 4px;
+}

@@ -1,0 +1,17 @@
+{
+  "id": "20261201-094000-1a2b3c",
+  "schema": 1,
+  "createdAt": "2026-12-01T16:05:00Z",
+  "updatedAt": "2026-12-01T16:05:00Z",
+  "rev": 1,
+  "deviceId": "dev-fixture",
+  "deletedAt": null,
+  "kind": "missed",
+  "symbol": "MNQ",
+  "side": "short",
+  "at": "2026-12-01T14:40:00Z",
+  "reason": "ES против",
+  "potentialR": 2,
+  "notes": "",
+  "shots": []
+}
