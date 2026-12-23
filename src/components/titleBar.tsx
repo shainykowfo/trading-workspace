@@ -2,15 +2,36 @@ import { tr } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isApp } from '../lib/backup'
-import { installUpdate, useUpdate } from '../lib/updates'
+import { checkUpdate, installUpdate, useUpdate } from '../lib/updates'
 
 const IS_MAC = navigator.userAgent.includes('Macintosh')
 
-/** Новая версия уже скачана: поставить сейчас. Иначе она встанет сама при выходе. */
+/** Обновление одной кнопкой: проверяет, скачивает, ставит. Скачанная версия встанет и сама при выходе. */
 function UpdateButton() {
   const u = useUpdate()
   const [busy, setBusy] = useState(false)
-  if (u?.state !== 'ready') return null
+  if (!u?.enabled) return null
+  if (u.state !== 'ready') {
+    const text = {
+      idle: tr('Проверить обновления'),
+      checking: tr('Проверяю…'),
+      latest: tr('Версия {0} — последняя', u.current),
+      downloading: tr('Скачиваю {0}…', u.version),
+      error: tr('Повторить проверку'),
+    }[u.state]
+    return (
+      <button
+        type="button"
+        disabled={u.state === 'checking' || u.state === 'downloading'}
+        title={u.error ? tr('Не удалось проверить: {0}', u.error) : u.state === 'latest' ? tr('Проверить обновления') : undefined}
+        className="mx-2 my-1 rounded-[7px] px-2.5 text-xs text-faint transition-colors hover:bg-white/[0.06] hover:text-fg disabled:pointer-events-none"
+        onClick={() => void checkUpdate()}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        {text}
+      </button>
+    )
+  }
   return (
     <button
       type="button"

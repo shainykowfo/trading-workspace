@@ -40,13 +40,28 @@ Then open **Setup** and **Risk Management** and write down your own rules. The d
 
 ### Updates
 
-The app asks GitHub for a new version when it starts and every four hours. It downloads the update, checks its signature, and installs it when you quit, or right away if you press **Update**.
+The app asks GitHub for a new version when it starts and every four hours. It downloads the update, checks its signature, and installs it when you quit, or right away if you press **Update**. The button is in the title bar.
 
 ## Your data
 
 Trades are stored in the app's local database. A readable copy with full history is written to `Documents/Trading Journal Data` if Git is installed. **Settings → Download ZIP** exports everything as JSON, Markdown and WebP.
 
 Sync between devices is optional. It uses a private GitHub repository that you create, with a token that only has access to that repository. There is no account, no server of mine and no telemetry. The only request the app makes on its own is the update check.
+
+### Your own defaults
+
+Put a `profile.json` into `Documents/Trading Journal Data` to replace the built-in defaults. All fields are optional:
+
+```json
+{
+  "lang": "en",
+  "dataRepo": "you/private-journal-data",
+  "checklist": ["Context is clear", "Stop and target are set"],
+  "tags": { "setup": ["Breakout"], "mistakes": [], "violations": [], "emotions": [], "keyLevel": [], "trigger": [], "target": [], "skipReasons": [] }
+}
+```
+
+With `dataRepo` the backup is pushed to that repository through your own Git and [GitHub CLI](https://cli.github.com) sign-in. The app refuses to push if the repository is not private. Restart the app after you change the file.
 
 ### Bar data for Replay
 

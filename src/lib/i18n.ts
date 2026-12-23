@@ -1,10 +1,11 @@
 // Язык интерфейса. Ключ перевода — русская строка; английские тексты лежат в en.ts.
 // Язык читается один раз при загрузке: смена языка перезагружает страницу.
 import { EN } from './en'
+import { userProfile } from './userProfile'
 
 export type Lang = 'en' | 'ru'
 const KEY = 'tw.lang'
-const local = Object.values(import.meta.glob<{ lang?: Lang }>('../local/profile.ts', { eager: true }))[0]?.lang
+const local = userProfile?.lang ?? Object.values(import.meta.glob<{ lang?: Lang }>('../local/profile.ts', { eager: true }))[0]?.lang
 
 function detect(): Lang {
   try {

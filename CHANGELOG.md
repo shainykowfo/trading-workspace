@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Update button in the title bar: check, download and install without opening GitHub
+- Your own defaults in `Documents/Trading Journal Data/profile.json`: language, checklist, tags, review questions, Setup and Risk pages, private repository for the backup. Updates leave the file alone
+- Fixed: an app first installed from an early build kept showing its old interface after updates
+
 ## 0.3.2
 
 - Shortcut hints show ⌘ on a Mac

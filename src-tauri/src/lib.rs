@@ -85,11 +85,26 @@ fn save_zip(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<S
 // Снимок базы (та же раскладка, что ZIP) пишется в локальный клон data-репо,
 // каждое изменение — отдельный коммит, push через git с учёткой gh. История git = версии.
 
-/// owner/name приватного репо для бэкапа; задаётся при сборке. Пусто — версии хранятся только на этом компьютере.
-const BACKUP_REPO: &str = match option_env!("TW_BACKUP_REPO") {
-  Some(r) => r,
-  None => "",
-};
+/// Личные значения из «Документы/Trading Journal Data/profile.json»: язык, чеклист, теги, правила, репо для бэкапа.
+/// Файла может не быть. Обновления приложения его не трогают.
+fn load_profile(app: &tauri::AppHandle) -> Option<serde_json::Value> {
+  let path = app.path().document_dir().ok()?.join("Trading Journal Data").join("profile.json");
+  let text = std::fs::read_to_string(path).ok()?;
+  serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')).ok().filter(|v| v.is_object())
+}
+
+static REPO: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// owner/name и ничего лишнего: значение уходит в аргументы git и gh.
+fn valid_repo(s: &str) -> bool {
+  let ok = |p: &str| !p.is_empty() && !p.starts_with(['-', '.']) && p.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+  s.split_once('/').is_some_and(|(o, n)| ok(o) && ok(n))
+}
+
+/// owner/name приватного репо для бэкапа (`dataRepo` в profile.json). Пусто — версии хранятся только на этом компьютере.
+fn backup_repo() -> &'static str {
+  REPO.get().map_or("", String::as_str)
+}
 /** Приватность репо проверена в этом запуске — до неё ни одного push. */
 static REPO_PRIVATE: AtomicBool = AtomicBool::new(false);
 
@@ -149,10 +164,11 @@ fn ensure_private(dir: &Path) -> Result<(), String> {
   if REPO_PRIVATE.load(Ordering::Relaxed) {
     return Ok(());
   }
-  let out = exec(dir, "gh", &["repo", "view", BACKUP_REPO, "--json", "visibility", "-q", ".visibility"])?;
+  let repo = backup_repo();
+  let out = exec(dir, "gh", &["repo", "view", repo, "--json", "visibility", "-q", ".visibility"])?;
   let v = String::from_utf8_lossy(&out).trim().to_string();
   if v != "PRIVATE" {
-    return Err(format!("Repo {BACKUP_REPO} is not private ({v}), backup stopped."));
+    return Err(format!("Repo {repo} is not private ({v}), backup stopped."));
   }
   REPO_PRIVATE.store(true, Ordering::Relaxed);
   Ok(())
@@ -166,7 +182,7 @@ fn ensure_repo(app: &tauri::AppHandle) -> Result<PathBuf, String> {
   }
   let parent = dir.parent().ok_or("no folder for the clone")?.to_path_buf();
   std::fs::create_dir_all(&parent).map_err(|e| e.to_string())?;
-  if BACKUP_REPO.is_empty() {
+  if backup_repo().is_empty() {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     git(&dir, &["init", "-q", "-b", "main"])?;
     git(&dir, &["config", "core.autocrlf", "false"])?;
@@ -175,7 +191,7 @@ fn ensure_repo(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     return Ok(dir);
   }
   ensure_private(&parent)?;
-  git(&parent, &["clone", "-q", &format!("https://github.com/{BACKUP_REPO}.git"), "data-repo"])?;
+  git(&parent, &["clone", "-q", &format!("https://github.com/{}.git", backup_repo()), "data-repo"])?;
   // Байты файлов как есть: без CRLF-конвертации (версия читается обратно приложением).
   git(&dir, &["config", "core.autocrlf", "false"])?;
   Ok(dir)
@@ -240,7 +256,7 @@ struct PullResult {
 #[tauri::command]
 async fn backup_pull(app: tauri::AppHandle) -> Result<PullResult, String> {
   let dir = ensure_repo(&app)?;
-  let mut ok = BACKUP_REPO.is_empty() || git(&dir, &["fetch", "-q"]).is_ok();
+  let mut ok = backup_repo().is_empty() || git(&dir, &["fetch", "-q"]).is_ok();
   if ok {
     let lr = git(&dir, &["rev-list", "--left-right", "--count", "HEAD...@{u}"]).unwrap_or_default();
     let mut n = lr.split_whitespace().map(|s| s.parse::<u32>().unwrap_or(0));
@@ -298,7 +314,7 @@ struct BackupResult {
 async fn backup_apply(app: tauri::AppHandle, plan: BackupPlan) -> Result<BackupResult, String> {
   let dir = ensure_repo(&app)?;
   // Разборы коуча (reviews/) пишет Claude Code прямо в репо — подтянуть; офлайн не мешает.
-  if !BACKUP_REPO.is_empty() {
+  if !backup_repo().is_empty() {
     let _ = git(&dir, &["pull", "-q", "--ff-only"]);
   }
   for (p, text) in &plan.texts {
@@ -332,7 +348,7 @@ async fn backup_apply(app: tauri::AppHandle, plan: BackupPlan) -> Result<BackupR
   }
   // Push, в том числе того, что не ушло в прошлый раз (офлайн).
   let ahead = git(&dir, &["rev-list", "--count", "@{u}..HEAD"]).map(|s| s.trim() != "0").unwrap_or(true);
-  let (pushed, error) = if BACKUP_REPO.is_empty() || !ahead {
+  let (pushed, error) = if backup_repo().is_empty() || !ahead {
     (true, None)
   } else {
     match ensure_private(&dir).and_then(|_| git(&dir, &["push", "-q"])) {
@@ -464,9 +480,20 @@ pub fn run() {
 
       // Окно создаём здесь (в конфиге create: false), чтобы повесить обработчики
       // ссылок и загрузок: по умолчанию WebView2 в Tauri их молча глотает.
+      // Старые сборки ставили service worker: он вечно отдаёт из кэша прежний интерфейс, и обновления не видны.
+      // База сделок лежит в другой папке (IndexedDB).
+      #[cfg(windows)]
+      if let Ok(d) = app.path().app_local_data_dir() {
+        let _ = std::fs::remove_dir_all(d.join("EBWebView").join("Default").join("Service Worker"));
+      }
       let config = app.config().app.windows[0].clone();
+      let profile = load_profile(app.handle());
+      let repo = profile.as_ref().and_then(|p| p["dataRepo"].as_str()).filter(|r| valid_repo(r)).unwrap_or("");
+      let _ = REPO.set(repo.to_string());
+      let init = profile.map_or(String::new(), |p| format!("window.__TW_PROFILE__ = {p};"));
       let downloads = app.path().download_dir().ok();
       WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .initialization_script(init)
         .on_navigation(|url| {
           if is_internal(url) {
             true

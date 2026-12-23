@@ -12,6 +12,8 @@ export const EN: Record<string, string> = {
   "Новые версии скачиваются с GitHub сами. Записи журнала не меняются.": "New versions download from GitHub on their own. Your journal entries stay as they are.",
   "Перезапустить": "Restart",
   "Проверить": "Check now",
+  "Проверить обновления": "Check for updates",
+  "Повторить проверку": "Check again",
   "Журнал": "Journal",
   "Итоги": "Results",
   "Календарь": "Calendar",

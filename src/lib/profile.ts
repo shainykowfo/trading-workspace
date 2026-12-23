@@ -1,8 +1,10 @@
-// Стартовые значения. Личные переопределения лежат в src/local/profile.ts: файла может не быть.
+// Стартовые значения. В приложении их дополняет «Документы/Trading Journal Data/profile.json»,
+// в веб-версии — src/local/profile.ts. Ни того, ни другого может не быть.
 import { tr } from './i18n'
 import type { Settings } from '../types'
 import type { Question } from './reflection'
 import type { WorkspacePages } from './workspace'
+import { userProfile, type UserProfile } from './userProfile'
 
 export interface Profile {
   /** Дата первой сделки (ISO) — счётчик стажа; null — не показывать. */
@@ -79,4 +81,13 @@ const DEFAULTS: Profile = {
 
 const local = Object.values(import.meta.glob<{ profile: Partial<Profile> }>('../local/profile.ts', { eager: true }))[0]?.profile
 
-export const profile: Profile = { ...DEFAULTS, ...local }
+/** В JSON задание коучу — строка: {0} — репо, {1} — список сделок. */
+export function fromFile(file: UserProfile | undefined): Partial<Profile> {
+  if (!file) return {}
+  const { lang: _lang, coachTask, ...rest } = file
+  const known = Object.fromEntries(Object.entries(rest).filter(([k, v]) => k in DEFAULTS && v != null)) as Partial<Profile>
+  if (typeof coachTask !== 'string') return known
+  return { ...known, coachTask: (repo, list) => coachTask.replace(/\{([01])\}/g, (_, i) => (i === '0' ? repo : list)) }
+}
+
+export const profile: Profile = { ...DEFAULTS, ...local, ...fromFile(userProfile) }
