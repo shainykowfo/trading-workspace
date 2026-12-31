@@ -149,7 +149,7 @@ export function TradeLog({ filter: raw }: { filter?: string }) {
           <Empty>
             {trades.length === 0 ? (
               <>
-                {tr('Журнал пуст. Первая сделка — кнопка ')}<span className="text-fg">{tr('Новая запись')}</span>.
+                {tr('Журнал пуст. Первая сделка — кнопка ')}<span className="text-fg">{tr('Добавить')}</span>.
               </>
             ) : filter === 'archived' ? (
               tr('Архив пуст. Архивные сделки скрыты из ленты и не входят в Итоги и Календарь.')

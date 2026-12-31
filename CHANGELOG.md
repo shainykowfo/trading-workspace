@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Fixed: the menu of the **+** button was cut off by the sidebar, so Trade and Import CSV could hardly be reached
+- The empty journal now names the button as it is labelled
+
 ## 0.4.0
 
 - Update button in the title bar: check, download and install without opening GitHub

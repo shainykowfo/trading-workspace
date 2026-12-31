@@ -287,8 +287,9 @@ function AddButton({ desktop }: { desktop?: boolean }) {
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div
             role="menu"
-            className={`sheet-in absolute z-40 w-56 overflow-hidden rounded-[10px] border border-line bg-raised shadow-[0_12px_28px_rgba(0,0,0,0.35)] ${
-              desktop ? "top-0 left-12" : 'bottom-16 left-1/2 -translate-x-1/2'
+            className={`sheet-in z-40 w-56 overflow-hidden rounded-[10px] border border-line bg-raised shadow-[0_12px_28px_rgba(0,0,0,0.35)] ${
+              /* fixed: the sidebar scrolls, so it would cut off an absolute menu */
+              !desktop ? 'absolute bottom-16 left-1/2 -translate-x-1/2' : wide ? 'fixed mt-1.5' : 'fixed -mt-10 ml-12'
             }`}
           >
             <a role="menuitem" href="#/add" onClick={() => setOpen(false)} className="block px-4 py-3.5 hover:bg-white/5">
